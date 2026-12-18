@@ -25,6 +25,7 @@ const CATS={
  'Schnelles Essen':['Toast Hawaii','Bastelpizza','Flammkuchen','Baguette','Ofenkäse','Maultaschen à la Musiala','Wraps']
 };
 const PANTRY_KW=['öl','olivenöl','salz','pfeffer','gewürz','paprikapulver','currypulver','curry pulver','oregano','basilikum getrocknet','thymian','rosmarin','zimt','muskat','chili','knoblauchpulver','kräuter der provence','italienische kräuter','ketchup','senf','mayo','mayonnaise','remoulade','essig','balsamico','sojasoße','sojasauce','honig','zucker','mehl','speisestärke','brühe','gemüsebrühe','backpulver','paniermehl','semmelbrösel','tomatenmark'];
+const DM_DEFAULT=['Toilettenpapier','Wäscheparfum','Deo','Duschgel','Lea Produkte','Zewa','Wäscheblätter','Waschmittel'];
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const PEN='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -33,9 +34,9 @@ const norm=s=>String(s||'').trim().toLowerCase();
 const $=id=>document.getElementById(id);
 
 function fix(s){
-  s.sections=s.sections||SECTIONS.slice();s.categories=s.categories||[];s.selected=s.selected||[];s.items=s.items||[];s.dishes=s.dishes||[];s.learned=s.learned||{};s.pantry=s.pantry||{};
+  s.sections=s.sections||SECTIONS.slice();s.categories=s.categories||[];s.selected=s.selected||[];s.items=s.items||[];s.dishes=s.dishes||[];s.learned=s.learned||{};s.pantry=s.pantry||{};s.dm=Array.isArray(s.dm)?s.dm:DM_DEFAULT.slice();
   for(const d of s.dishes){d.ings=d.ings||[];d.prep=d.prep||'';if(!s.categories.includes(d.cat))s.categories.push(d.cat)}
-  for(const i of s.items){i.src=i.src||[];if(i.section!=='__dish'&&!i.section.startsWith('__check|')&&!s.sections.includes(i.section))i.section='Sonstiges'}
+  for(const i of s.items){i.src=i.src||[];if(i.section!=='__dish'&&i.section!=='__dm'&&!i.section.startsWith('__check|')&&!s.sections.includes(i.section))i.section='Sonstiges'}
   if(!s.sections.includes('Sonstiges'))s.sections.push('Sonstiges');
   return s;
 }
@@ -164,8 +165,8 @@ function addItem({name,section,src}){
 /* ---------- Ansichten ---------- */
 function render(){
   renderNav();
-  $('title').textContent={dishes:'Gerichte',list:'Einkaufszettel',settings:'Einstellungen'}[tab];
-  ({dishes:renderDishes,list:renderList,settings:renderSettings})[tab]();
+  $('title').textContent={dishes:'Gerichte',dm:'DM',list:'Einkaufszettel',settings:'Einstellungen'}[tab];
+  (({dishes:renderDishes,dm:renderDm,list:renderList,settings:renderSettings})[tab]||renderDishes)();
   cache();setSync();
 }
 function renderNav(){
@@ -190,6 +191,13 @@ function renderDishes(){
   if(S.selected.length)h+=`<div class="sticky"><button class="btn primary big" data-a="addSelected">${S.selected.length} ${S.selected.length>1?'Gerichte':'Gericht'} auf den Einkaufszettel</button></div>`;
   $('view').innerHTML=h;
 }
+function renderDm(){
+  const on=n=>S.items.some(i=>!i.checked&&i.section==='__dm'&&norm(i.name)===norm(n));
+  let h=`<form id="dmForm" class="toolbar"><input id="dmNew" placeholder="Neues DM-Produkt …" autocomplete="off" aria-label="DM-Produkt hinzufügen"><button class="btn primary" aria-label="Hinzufügen">+</button></form>
+  <p class="center" style="text-align:left;margin:16px 4px 8px">Antippen, um es auf den Einkaufszettel zu setzen.</p>`;
+  h+=S.dm.length?`<div class="card">${S.dm.map((n,ix)=>{const o=on(n);return `<div class="row ${o?'sel':''}" data-a="toggleDm" data-id="${ix}" role="checkbox" aria-checked="${o}" tabindex="0"><span class="tick">${o?'✓':''}</span><span class="grow">${esc(n)}</span><button class="icon" data-a="delDm" data-id="${ix}" aria-label="${esc(n)} aus der DM-Liste entfernen">×</button></div>`}).join('')}</div>`:`<p class="empty">Noch keine DM-Produkte.</p>`;
+  $('view').innerHTML=h;
+}
 function itemRow(i){
   const q=qty(i);
   return `<div class="row ${i.checked?'checked':''}" data-a="toggleItem" data-id="${i.id}" role="checkbox" aria-checked="${i.checked}" tabindex="0"><span class="box">${i.checked?'✓':''}</span><span class="grow">${q?`<b>${esc(q)}</b> `:''}${esc(i.name)}${i.src.length>1?` <span class="multi" title="in ${i.src.length} Gerichten">${i.src.length}×</span>`:''}${i.src.length?`<small>für ${esc(i.src.join(', '))}</small>`:''}</span><button class="icon" data-a="editItem" data-id="${i.id}" aria-label="Artikel bearbeiten">⋯</button></div>`;
@@ -204,6 +212,8 @@ function renderList(){
     const its=open.filter(i=>i.section===sec);if(!its.length)continue;
     h+=`<h2>${sec==='__dish'?'Gerichte ohne Zutatenliste':esc(sec)}</h2><div class="card">${its.map(itemRow).join('')}</div>`;
   }
+  const dmo=open.filter(i=>i.section==='__dm');
+  if(dmo.length)h+=`<div class="dmblock"><h2><span class="dmtag">DM</span> <span>${dmo.length}</span></h2><div class="card">${dmo.map(itemRow).join('')}</div></div>`;
   if(done.length)h+=`<h2>Im Wagen <span>${done.length}</span></h2><div class="card">${done.map(itemRow).join('')}</div>`;
   if(S.items.length)h+=`<div class="actions"><button class="btn" data-a="clearDone">Erledigte entfernen</button><button class="btn danger" data-a="clearAll">Liste leeren</button></div>`;
   $('view').innerHTML=h;
@@ -262,7 +272,7 @@ function itemModal(id){
   openModal(`<h3>Artikel bearbeiten</h3>
   <label>Artikel<input id="iName" value="${esc(i.name)}"></label>
   <label>Menge <span style="font-weight:500">(optional, z. B. 2 Packungen)</span><input id="iQty" value="${esc(qty(i))}" placeholder="z. B. 2x, 500 g, 2 Packungen"></label>
-  <label>Abteilung<select id="iSec">${i.section==='__dish'?'<option value="__dish" selected>Gerichte ohne Zutatenliste</option>':''}${secOpts(i.section)}</select></label>
+  <label>Abteilung<select id="iSec">${i.section==='__dish'?'<option value="__dish" selected>Gerichte ohne Zutatenliste</option>':''}${i.section==='__dm'?'<option value="__dm" selected>DM</option>':''}${secOpts(i.section)}</select></label>
   <div class="actions"><button class="btn danger" data-a="delItem">Löschen</button><button class="btn" data-a="closeModal">Abbrechen</button><button class="btn primary" data-a="saveItem">Speichern</button></div>`);
 }
 function confirmModal(text,action){
@@ -288,6 +298,10 @@ const A={
   haveIt(id){delRow('items',id);S.items=S.items.filter(x=>x.id!==id);render()},
   needIt(id){const i=S.items.find(x=>x.id===id);if(!i)return;const sec=i.section.slice(8);const ex=S.items.find(x=>x!==i&&!x.checked&&norm(x.name)===norm(i.name)&&!x.section.startsWith('__check|'));
     if(ex){for(const s of i.src)if(!ex.src.includes(s))ex.src.push(s);upItem(ex);delRow('items',i.id);S.items=S.items.filter(x=>x!==i)}else{i.section=S.sections.includes(sec)?sec:guess(i.name);upItem(i)}render()},
+  toggleDm(ix){const n=S.dm[+ix];if(n==null)return;const ex=S.items.find(i=>!i.checked&&i.section==='__dm'&&norm(i.name)===norm(n));
+    if(ex){delRow('items',ex.id);S.items=S.items.filter(x=>x!==ex)}else{const it={id:uid(),name:n,amount:null,unit:'',section:'__dm',checked:false,src:[]};S.items.push(it);upItem(it)}render()},
+  delDm(ix){A._dm=+ix;confirmModal(`„${S.dm[+ix]}“ aus der DM-Liste entfernen?`,'doDelDm')},
+  doDelDm(){S.dm.splice(A._dm,1);saveSetting('dm');closeModal();render()},
   toggleItem(id){const i=S.items.find(x=>x.id===id);if(i){i.checked=!i.checked;upItem(i)}render()},
   editItem:itemModal,
   saveItem(){
@@ -346,6 +360,7 @@ document.addEventListener('submit',async e=>{
     if(error){$('lErr').textContent='Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.';return}
     boot();return;
   }
+  if(e.target.id==='dmForm'){e.preventDefault();const v=$('dmNew').value.trim();if(v&&!S.dm.some(n=>norm(n)===norm(v))){S.dm.push(v);saveSetting('dm')}render();$('dmNew').focus();return}
   if(e.target.id!=='addForm')return;e.preventDefault();
   const v=$('newItem').value;if(!v.trim())return;
   addItem({name:v});render();$('newItem').focus();

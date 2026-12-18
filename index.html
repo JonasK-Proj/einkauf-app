@@ -67,7 +67,7 @@ h2 span{color:var(--mut);font-weight:600;font-size:14px}
 .center{text-align:center;color:var(--mut);margin:6px 0 0;font-size:14px}
 .empty{text-align:center;color:var(--mut);padding:44px 10px;font-weight:600}
 .hint{background:var(--card);border-radius:22px;padding:16px 18px;font-size:14px;margin-top:14px;color:var(--mut);font-weight:500}
-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 32px));background:var(--card);border-radius:999px;display:grid;grid-template-columns:repeat(3,1fr);padding:6px;box-shadow:0 10px 30px #00000024;z-index:5}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(480px,calc(100% - 32px));background:var(--card);border-radius:999px;display:grid;grid-template-columns:repeat(4,1fr);padding:6px;box-shadow:0 10px 30px #00000024;z-index:5}
 nav button{border:0;background:none;border-radius:999px;min-height:56px;font-weight:700;font-size:12px;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{background:var(--pri);color:var(--onpri)}
@@ -88,6 +88,8 @@ nav b{position:absolute;top:6px;right:calc(50% - 22px);background:var(--acc);col
 .check .card{background:var(--soft);box-shadow:none;border:1px dashed var(--line)}
 .crow{cursor:default;gap:8px}.crow::before{left:16px!important}
 .mini{min-height:40px;padding:8px 14px;font-size:14px;flex:none;background:var(--card)}
+.dmblock{margin-top:30px;padding-top:4px;border-top:2px dashed var(--line)}
+.dmtag{background:#e2007a;color:#fff!important;border-radius:999px;padding:2px 12px;font-size:15px!important;font-weight:800!important}
 .mini.primary{background:var(--pri);color:var(--onpri)}
 .ing select{grid-column:1/2;font-size:14px;color:var(--mut);font-weight:600}
 .secrow{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 18px;font-weight:600}
@@ -112,6 +114,7 @@ body.nologin nav{display:none}
 <main id="view"></main>
 <nav>
   <button data-tab="dishes"><svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM12 3v4M8 5v2M16 5v2"/></svg>Gerichte</button>
+  <button data-tab="dm"><svg viewBox="0 0 24 24"><path d="M9 3h6v3l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3zM9 6h6M7 13h10"/></svg>DM</button>
   <button data-tab="list"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Einkauf</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Mehr</button>
 </nav>
