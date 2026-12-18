@@ -1,6 +1,6 @@
 // Hält die App-Dateien offline bereit (Daten selbst kommen aus Supabase bzw. dem lokalen Zwischenspeicher)
-const CACHE='einkauf-v1';
-const FILES=['./','index.html','app.js','config.js','manifest.json','icon-192.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
+const CACHE='einkauf-v2';
+const FILES=['./','index.html','app.js','config.js','manifest.json','icon-192.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
