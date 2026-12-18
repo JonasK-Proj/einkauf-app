@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f2f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -18,7 +18,7 @@
 html{scroll-padding-top:16px}
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f5,#000);--card:light-dark(#fff,#16161a);--ink:light-dark(#0c0c0f,#f5f5f7);--mut:light-dark(#7a7a85,#8c8c96);--line:light-dark(#ececf0,#26262c);--pri:light-dark(#0c0c0f,#f5f5f7);--onpri:light-dark(#fff,#0c0c0f);--soft:light-dark(#f2f2f5,#222228);--ok:#12b76a;--acc:#ff4d3d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;color:inherit}
 input,select,textarea{font-size:16px;background:var(--soft);border:0;border-radius:14px;padding:12px 14px;min-height:48px;width:100%}
