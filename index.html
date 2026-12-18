@@ -80,8 +80,15 @@ nav b{position:absolute;top:6px;right:calc(50% - 22px);background:var(--acc);col
 .sheet label{display:block;font-size:13px;color:var(--mut);font-weight:700;margin-top:12px}
 .sheet textarea{min-height:160px;resize:vertical;line-height:1.5;font-weight:500}
 .sheet label input,.sheet label select,.sheet textarea{margin-top:4px;background:var(--card);color:var(--ink);font-weight:600}
-.ing{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;margin-top:8px;background:var(--card);border-radius:18px;padding:8px}
+.ing{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px;background:var(--card);border-radius:18px;padding:8px}
 .ing input,.ing select{min-height:44px;border-radius:12px}
+.pan{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--mut);margin:0!important;justify-content:center}
+.pan input{width:20px;height:20px;min-height:0;accent-color:var(--ok)}
+.check h2{margin-top:18px}.check p{margin:-6px 4px 10px;color:var(--mut);font-size:14px;font-weight:500}
+.check .card{background:var(--soft);box-shadow:none;border:1px dashed var(--line)}
+.crow{cursor:default;gap:8px}.crow::before{left:16px!important}
+.mini{min-height:40px;padding:8px 14px;font-size:14px;flex:none;background:var(--card)}
+.mini.primary{background:var(--pri);color:var(--onpri)}
 .ing select{grid-column:1/2;font-size:14px;color:var(--mut);font-weight:600}
 .secrow{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 18px;font-weight:600}
 .secrow+.secrow{border-top:1px solid var(--line)}

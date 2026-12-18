@@ -4,7 +4,7 @@ const CFG=window.EINKAUF_CONFIG||{};
 const SECTIONS=['Obst & Gemüse','Brot & Backwaren','Nudeln, Reis & Trockenwaren','Konserven, Soßen & Gewürze','Fleisch & Wurst','Fisch','Kühlregal (Milch, Käse, Eier)','Tiefkühl','Getränke','Drogerie & Haushalt','Sonstiges'];
 const KW={
  'Tiefkühl':['tk','tiefkühl','pommes','eis','schlemmerfilet','nuggets','fischstäbchen','blattspinat','rahmspinat','erbsen','kroketten'],
- 'Konserven, Soßen & Gewürze':['passiert','tomatenmark','dose','brühe','fond','currypaste','kokosmilch','ketchup','senf','mayo','soße','sauce','essig','öl','salz','pfeffer','paprikapulver','gewürz','oregano','zimt','mais','ananas','kidney','honig','sojasoße','pesto'],
+ 'Konserven, Soßen & Gewürze':['passiert','tomatenmark','dose','brühe','fond','currypaste','kokosmilch','ketchup','senf','mayo','remoulade','soße','sauce','essig','öl','salz','pfeffer','paprikapulver','gewürz','oregano','zimt','mais','ananas','kidney','honig','sojasoße','pesto'],
  'Fisch':['lachs','garnele','fisch','thunfisch','shrimp'],
  'Fleisch & Wurst':['hähnchen','chicken','hack','schinken','speck','wurst','fleisch','rind','schwein','salami','geschnetzel','pute','maultasche','frikadelle','patty','bacon'],
  'Kühlregal (Milch, Käse, Eier)':['milch','sahne','butter','käse','parmesan','mozzarella','gouda','quark','joghurt','schmand','crème','creme','frischkäse','ei','eier','gnocchi','tortellini','spätzle','flammkuchenteig','pizzateig','blätterteig'],
@@ -24,6 +24,7 @@ const CATS={
  'Fleisch':['Burger','Frikadellen','Marry Me Chicken','Chicken Nuggets'],
  'Schnelles Essen':['Toast Hawaii','Bastelpizza','Flammkuchen','Baguette','Ofenkäse','Maultaschen à la Musiala','Wraps']
 };
+const PANTRY_KW=['öl','olivenöl','salz','pfeffer','gewürz','paprikapulver','currypulver','curry pulver','oregano','basilikum getrocknet','thymian','rosmarin','zimt','muskat','chili','knoblauchpulver','kräuter der provence','italienische kräuter','ketchup','senf','mayo','mayonnaise','remoulade','essig','balsamico','sojasoße','sojasauce','honig','zucker','mehl','speisestärke','brühe','gemüsebrühe','backpulver','paniermehl','semmelbrösel','tomatenmark'];
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const PEN='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -32,9 +33,9 @@ const norm=s=>String(s||'').trim().toLowerCase();
 const $=id=>document.getElementById(id);
 
 function fix(s){
-  s.sections=s.sections||SECTIONS.slice();s.categories=s.categories||[];s.selected=s.selected||[];s.items=s.items||[];s.dishes=s.dishes||[];s.learned=s.learned||{};
+  s.sections=s.sections||SECTIONS.slice();s.categories=s.categories||[];s.selected=s.selected||[];s.items=s.items||[];s.dishes=s.dishes||[];s.learned=s.learned||{};s.pantry=s.pantry||{};
   for(const d of s.dishes){d.ings=d.ings||[];d.prep=d.prep||'';if(!s.categories.includes(d.cat))s.categories.push(d.cat)}
-  for(const i of s.items){i.src=i.src||[];if(i.section!=='__dish'&&!s.sections.includes(i.section))i.section='Sonstiges'}
+  for(const i of s.items){i.src=i.src||[];if(i.section!=='__dish'&&!i.section.startsWith('__check|')&&!s.sections.includes(i.section))i.section='Sonstiges'}
   if(!s.sections.includes('Sonstiges'))s.sections.push('Sonstiges');
   return s;
 }
@@ -148,9 +149,12 @@ const num=a=>{const x=parseFloat(String(a??'').replace(',','.'));return isFinite
 const fmt=x=>String(Math.round(x*100)/100).replace('.',',');
 const qty=i=>[i.amount!=null&&i.amount!==''?fmt(i.amount):'',i.unit||''].join(' ').trim();
 
+function pantryDefault(n){const w=n.split(/[^a-zäöüß]+/);return PANTRY_KW.some(k=>k.length<=3?w.includes(k):n.includes(k))}
+function isPantry(name){const n=norm(name);return n in S.pantry?!!S.pantry[n]:pantryDefault(n)}
 function addItem({name,section,src}){
   name=String(name).trim();if(!name)return;
   section=section||guess(name);
+  if(src&&isPantry(name))section='__check|'+section;
   const ex=S.items.find(i=>!i.checked&&norm(i.name)===norm(name));
   if(ex){
     if(src&&!ex.src.includes(src)){ex.src.push(src);upItem(ex)}
@@ -167,7 +171,7 @@ function render(){
 function renderNav(){
   document.querySelectorAll('nav button').forEach(b=>{
     b.classList.toggle('on',b.dataset.tab===tab);
-    if(b.dataset.tab==='list'){const n=S.items.filter(i=>!i.checked).length;b.querySelector('b')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<b>${n}</b>`)}
+    if(b.dataset.tab==='list'){const n=S.items.filter(i=>!i.checked&&!i.section.startsWith('__check|')).length;b.querySelector('b')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<b>${n}</b>`)}
   });
 }
 function renderDishes(){
@@ -191,10 +195,11 @@ function itemRow(i){
   return `<div class="row ${i.checked?'checked':''}" data-a="toggleItem" data-id="${i.id}" role="checkbox" aria-checked="${i.checked}" tabindex="0"><span class="box">${i.checked?'✓':''}</span><span class="grow">${q?`<b>${esc(q)}</b> `:''}${esc(i.name)}${i.src.length>1?` <span class="multi" title="in ${i.src.length} Gerichten">${i.src.length}×</span>`:''}${i.src.length?`<small>für ${esc(i.src.join(', '))}</small>`:''}</span><button class="icon" data-a="editItem" data-id="${i.id}" aria-label="Artikel bearbeiten">⋯</button></div>`;
 }
 function renderList(){
-  const open=S.items.filter(i=>!i.checked),done=S.items.filter(i=>i.checked);
+  const chk=S.items.filter(i=>!i.checked&&i.section.startsWith('__check|')),open=S.items.filter(i=>!i.checked&&!i.section.startsWith('__check|')),done=S.items.filter(i=>i.checked);
   let h=`<form id="addForm" class="toolbar"><input id="newItem" placeholder="z. B. Paprika, Klopapier …" autocomplete="off" aria-label="Artikel hinzufügen"><button class="btn primary" aria-label="Hinzufügen">+</button></form>`;
-  if(!S.items.length)h+=`<p class="empty">Der Einkaufszettel ist leer.<br>Wähl Gerichte aus oder trag oben Artikel ein.</p>`;
-  else h+=`<div class="stat"><b>${open.length}</b> <span>${open.length===1?'Artikel offen':'Artikel offen'} · ${done.length} im Wagen</span><div class="progress"><div style="width:${done.length/S.items.length*100}%"></div></div></div>`;
+  if(!open.length&&!done.length&&!chk.length)h+=`<p class="empty">Der Einkaufszettel ist leer.<br>Wähl Gerichte aus oder trag oben Artikel ein.</p>`;
+  else if(open.length||done.length)h+=`<div class="stat"><b>${open.length}</b> <span>${open.length===1?'Artikel offen':'Artikel offen'} · ${done.length} im Wagen</span><div class="progress"><div style="width:${done.length/(open.length+done.length)*100}%"></div></div></div>`;
+  if(chk.length)h+=`<div class="check"><h2>Zu Hause checken <span>${chk.length}</span></h2><p>Noch da? Was fehlt, kommt auf den Zettel.</p><div class="card">${chk.map(i=>`<div class="row crow"><span class="grow">${esc(i.name)}${i.src.length>1?` <span class="multi">${i.src.length}×</span>`:''}${i.src.length?`<small>für ${esc(i.src.join(', '))}</small>`:''}</span><button class="btn mini" data-a="haveIt" data-id="${i.id}">Hab ich</button><button class="btn mini primary" data-a="needIt" data-id="${i.id}">Brauche ich</button></div>`).join('')}</div></div>`;
   for(const sec of ['__dish',...S.sections]){
     const its=open.filter(i=>i.section===sec);if(!its.length)continue;
     h+=`<h2>${sec==='__dish'?'Gerichte ohne Zutatenliste':esc(sec)}</h2><div class="card">${its.map(itemRow).join('')}</div>`;
@@ -230,7 +235,7 @@ function drawDish(){
   <label>Kategorie<select id="dCat">${S.categories.map(c=>`<option ${c===d.cat?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ Neue Kategorie …</option></select></label>
   <input id="dNewCat" placeholder="Name der neuen Kategorie" style="display:none;margin-top:6px">
   <h2>Zutaten</h2>
-  <div id="ings">${d.ings.map((g,ix)=>`<div class="ing"><input class="nm" placeholder="Zutat, z. B. Hackfleisch" value="${esc(g.name)}" aria-label="Zutat"><button class="icon" data-a="delIng" data-id="${ix}" aria-label="Zutat entfernen">×</button><select class="sec" aria-label="Abteilung" ${g.touched?'data-t="1"':''}>${secOpts(g.section)}</select></div>`).join('')||'<p class="center" style="text-align:left">Noch keine Zutaten.</p>'}</div>
+  <div id="ings">${d.ings.map((g,ix)=>`<div class="ing"><input class="nm" placeholder="Zutat, z. B. Hackfleisch" value="${esc(g.name)}" aria-label="Zutat"><button class="icon" data-a="delIng" data-id="${ix}" aria-label="Zutat entfernen">×</button><select class="sec" aria-label="Abteilung" ${g.touched?'data-t="1"':''}>${secOpts(g.section)}</select><label class="pan"><input type="checkbox" class="pt" ${(g.pantry??isPantry(g.name))?'checked':''} ${g.ptouched?'data-t="1"':''}>Vorrat</label></div>`).join('')||'<p class="center" style="text-align:left">Noch keine Zutaten.</p>'}</div>
   <div class="actions" style="justify-content:flex-start"><button class="btn" data-a="addIng">+ Zutat</button></div>
   <h2>Zubereitung</h2>
   <textarea id="dPrep" placeholder="1. Nudeln kochen&#10;2. Hackfleisch anbraten …" aria-label="Zubereitung">${esc(d.prep||'')}</textarea>
@@ -240,14 +245,14 @@ function collectDish(){
   const d=editing;
   d.name=$('dName').value.trim();d.prep=$('dPrep').value.trim();
   const c=$('dCat').value;d.cat=c==='__new'?($('dNewCat').value.trim()||'Sonstiges'):c;
-  d.ings=[...document.querySelectorAll('#ings .ing')].map(r=>({name:r.querySelector('.nm').value.trim(),section:r.querySelector('.sec').value,touched:!!r.querySelector('.sec').dataset.t}));
+  d.ings=[...document.querySelectorAll('#ings .ing')].map(r=>({name:r.querySelector('.nm').value.trim(),section:r.querySelector('.sec').value,touched:!!r.querySelector('.sec').dataset.t,pantry:r.querySelector('.pt').checked,ptouched:!!r.querySelector('.pt').dataset.t}));
 }
 function showDish(id){
   const d=S.dishes.find(x=>x.id===id);if(!d)return;editing=d;
   const sel=S.selected.includes(d.id);
   openModal(`<p class="meta">${esc(d.cat)}</p><h3>${esc(d.name)}</h3>
   <h2>Zutaten <span>${d.ings.length||''}</span></h2>
-  ${d.ings.length?`<div class="ingl">${d.ings.map(g=>`<div><span>${esc(g.name)}</span><small>${esc(g.section)}</small></div>`).join('')}</div>`:'<div class="prep none">Noch keine Zutaten eingetragen.</div>'}
+  ${d.ings.length?`<div class="ingl">${d.ings.map(g=>`<div><span>${esc(g.name)}</span><small>${isPantry(g.name)?'Vorrat · ':''}${esc(g.section)}</small></div>`).join('')}</div>`:'<div class="prep none">Noch keine Zutaten eingetragen.</div>'}
   <h2>Zubereitung</h2>
   <div class="prep ${d.prep?'':'none'}">${d.prep?esc(d.prep):'Noch keine Zubereitung eingetragen. Tipp auf „Bearbeiten“, um sie zu ergänzen.'}</div>
   <div class="actions"><button class="btn" data-a="editDish" data-id="${d.id}">Bearbeiten</button><button class="btn primary" data-a="pickDish" data-id="${d.id}">${sel?'Auswahl entfernen':'Auswählen'}</button></div>`);
@@ -280,6 +285,9 @@ const A={
     }
     S.selected=[];tab='list';render();toast(`${n} ${n>1?'Gerichte':'Gericht'} hinzugefügt`);
   },
+  haveIt(id){delRow('items',id);S.items=S.items.filter(x=>x.id!==id);render()},
+  needIt(id){const i=S.items.find(x=>x.id===id);if(!i)return;const sec=i.section.slice(8);const ex=S.items.find(x=>x!==i&&!x.checked&&norm(x.name)===norm(i.name)&&!x.section.startsWith('__check|'));
+    if(ex){for(const s of i.src)if(!ex.src.includes(s))ex.src.push(s);upItem(ex);delRow('items',i.id);S.items=S.items.filter(x=>x!==i)}else{i.section=S.sections.includes(sec)?sec:guess(i.name);upItem(i)}render()},
   toggleItem(id){const i=S.items.find(x=>x.id===id);if(i){i.checked=!i.checked;upItem(i)}render()},
   editItem:itemModal,
   saveItem(){
@@ -299,7 +307,9 @@ const A={
     if(!d.name){$('dName').focus();return}
     d.ings=d.ings.filter(g=>g.name);
     let learned=false;
-    for(const g of d.ings){if(g.touched){S.learned[norm(g.name)]=g.section;learned=true}delete g.touched}
+    let pan=false;
+    for(const g of d.ings){if(g.touched){S.learned[norm(g.name)]=g.section;learned=true}if(g.pantry!==isPantry(g.name)){S.pantry[norm(g.name)]=g.pantry;pan=true}delete g.touched;delete g.pantry;delete g.ptouched}
+    if(pan)saveSetting('pantry');
     if(learned)saveSetting('learned');
     if(!S.categories.includes(d.cat)){S.categories.push(d.cat);saveSetting('categories')}
     const isNew=d.isNew;delete d.isNew;
@@ -342,10 +352,10 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='search'){search=e.target.value;const p=e.target.selectionStart;renderDishes();const s=$('search');s.focus();s.setSelectionRange(p,p)}
-  if(e.target.classList.contains('nm')){const s=e.target.parentElement.querySelector('.sec');if(!s.dataset.t)s.value=guess(e.target.value)}
+  if(e.target.classList.contains('nm')){const s=e.target.parentElement.querySelector('.sec');if(!s.dataset.t)s.value=guess(e.target.value);const p=e.target.parentElement.querySelector('.pt');if(!p.dataset.t)p.checked=isPantry(e.target.value)}
 });
 document.addEventListener('change',e=>{
-  if(e.target.classList.contains('sec'))e.target.dataset.t='1';
+  if(e.target.classList.contains('sec')||e.target.classList.contains('pt'))e.target.dataset.t='1';
   if(e.target.id==='dCat')$('dNewCat').style.display=e.target.value==='__new'?'block':'none';
   if(e.target.id==='importFile'&&e.target.files[0]){
     e.target.files[0].text().then(t=>{const s=JSON.parse(t);if(!Array.isArray(s.dishes))throw 0;S.dishes=[];S.items=[];const n=fix(s);
