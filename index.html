@@ -80,9 +80,9 @@ nav b{position:absolute;top:6px;right:calc(50% - 22px);background:var(--acc);col
 .sheet label{display:block;font-size:13px;color:var(--mut);font-weight:700;margin-top:12px}
 .sheet textarea{min-height:160px;resize:vertical;line-height:1.5;font-weight:500}
 .sheet label input,.sheet label select,.sheet textarea{margin-top:4px;background:var(--card);color:var(--ink);font-weight:600}
-.ing{display:grid;grid-template-columns:74px 74px minmax(0,1fr) 44px;gap:6px;margin-top:8px;background:var(--card);border-radius:18px;padding:8px}
+.ing{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;margin-top:8px;background:var(--card);border-radius:18px;padding:8px}
 .ing input,.ing select{min-height:44px;border-radius:12px}
-.ing select{grid-column:1/4;font-size:14px;color:var(--mut);font-weight:600}
+.ing select{grid-column:1/2;font-size:14px;color:var(--mut);font-weight:600}
 .secrow{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 18px;font-weight:600}
 .secrow+.secrow{border-top:1px solid var(--line)}
 .secrow span{flex:1}
@@ -92,7 +92,8 @@ nav b{position:absolute;top:6px;right:calc(50% - 22px);background:var(--acc);col
 .ingl{background:var(--card);border-radius:22px;padding:6px 18px}
 .ingl div{display:flex;gap:12px;padding:10px 0;font-weight:600}
 .ingl div+div{border-top:1px solid var(--line)}
-.ingl b{min-width:70px;color:var(--mut)}
+.ingl div{justify-content:space-between;align-items:baseline}
+.multi{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;font-size:12px;font-weight:800;padding:1px 8px;margin-left:6px;vertical-align:2px}
 .meta{color:var(--mut);font-weight:700;font-size:14px;margin:-6px 0 4px}
 .lbl{display:block;font-size:13px;color:var(--mut);font-weight:700;margin:10px 0 4px}
 .err{color:var(--acc);font-weight:600;min-height:1.4em;margin:10px 0}

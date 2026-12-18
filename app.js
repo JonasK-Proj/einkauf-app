@@ -148,21 +148,13 @@ const num=a=>{const x=parseFloat(String(a??'').replace(',','.'));return isFinite
 const fmt=x=>String(Math.round(x*100)/100).replace('.',',');
 const qty=i=>[i.amount!=null&&i.amount!==''?fmt(i.amount):'',i.unit||''].join(' ').trim();
 
-function addItem({name,amount=null,unit='',section,src}){
+function addItem({name,section,src}){
   name=String(name).trim();if(!name)return;
   section=section||guess(name);
-  const key=norm(name)+'|'+norm(unit);
-  const ex=S.items.find(i=>!i.checked&&norm(i.name)+'|'+norm(i.unit)===key&&i.section===section);
+  const ex=S.items.find(i=>!i.checked&&norm(i.name)===norm(name));
   if(ex){
-    if(ex.amount!=null&&amount!=null)ex.amount+=amount;
-    else if(ex.amount==null&&amount!=null&&!ex.src.length)ex.amount=amount;
-    if(src&&!ex.src.includes(src))ex.src.push(src);
-    upItem(ex);
-  } else {const it={id:uid(),name,amount,unit,section,checked:false,src:src?[src]:[]};S.items.push(it);upItem(it)}
-}
-function parseManual(t){
-  const m=t.trim().match(/^(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l|stk\.?|stück|pck\.?|packung(?:en)?|dose[n]?|bund|becher|glas|gläser|flasche[n]?)?\s+(.+)$/i);
-  return m?{amount:num(m[1]),unit:m[2]||'',name:m[3]}:{name:t.trim()};
+    if(src&&!ex.src.includes(src)){ex.src.push(src);upItem(ex)}
+  } else {const it={id:uid(),name,amount:null,unit:'',section,checked:false,src:src?[src]:[]};S.items.push(it);upItem(it)}
 }
 
 /* ---------- Ansichten ---------- */
@@ -196,11 +188,11 @@ function renderDishes(){
 }
 function itemRow(i){
   const q=qty(i);
-  return `<div class="row ${i.checked?'checked':''}" data-a="toggleItem" data-id="${i.id}" role="checkbox" aria-checked="${i.checked}" tabindex="0"><span class="box">${i.checked?'✓':''}</span><span class="grow">${q?`<b>${esc(q)}</b> `:''}${esc(i.name)}${i.src.length?`<small>für ${esc(i.src.join(', '))}</small>`:''}</span><button class="icon" data-a="editItem" data-id="${i.id}" aria-label="Artikel bearbeiten">⋯</button></div>`;
+  return `<div class="row ${i.checked?'checked':''}" data-a="toggleItem" data-id="${i.id}" role="checkbox" aria-checked="${i.checked}" tabindex="0"><span class="box">${i.checked?'✓':''}</span><span class="grow">${q?`<b>${esc(q)}</b> `:''}${esc(i.name)}${i.src.length>1?` <span class="multi" title="in ${i.src.length} Gerichten">${i.src.length}×</span>`:''}${i.src.length?`<small>für ${esc(i.src.join(', '))}</small>`:''}</span><button class="icon" data-a="editItem" data-id="${i.id}" aria-label="Artikel bearbeiten">⋯</button></div>`;
 }
 function renderList(){
   const open=S.items.filter(i=>!i.checked),done=S.items.filter(i=>i.checked);
-  let h=`<form id="addForm" class="toolbar"><input id="newItem" placeholder="z. B. 2 Paprika, Klopapier …" autocomplete="off" aria-label="Artikel hinzufügen"><button class="btn primary" aria-label="Hinzufügen">+</button></form>`;
+  let h=`<form id="addForm" class="toolbar"><input id="newItem" placeholder="z. B. Paprika, Klopapier …" autocomplete="off" aria-label="Artikel hinzufügen"><button class="btn primary" aria-label="Hinzufügen">+</button></form>`;
   if(!S.items.length)h+=`<p class="empty">Der Einkaufszettel ist leer.<br>Wähl Gerichte aus oder trag oben Artikel ein.</p>`;
   else h+=`<div class="stat"><b>${open.length}</b> <span>${open.length===1?'Artikel offen':'Artikel offen'} · ${done.length} im Wagen</span><div class="progress"><div style="width:${done.length/S.items.length*100}%"></div></div></div>`;
   for(const sec of ['__dish',...S.sections]){
@@ -237,8 +229,8 @@ function drawDish(){
   <label>Name<input id="dName" value="${esc(d.name)}" placeholder="z. B. Chili con Carne"></label>
   <label>Kategorie<select id="dCat">${S.categories.map(c=>`<option ${c===d.cat?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ Neue Kategorie …</option></select></label>
   <input id="dNewCat" placeholder="Name der neuen Kategorie" style="display:none;margin-top:6px">
-  <h2>Zutaten <span>für eine Mahlzeit</span></h2>
-  <div id="ings">${d.ings.map((g,ix)=>`<div class="ing"><input class="amt" placeholder="Menge" value="${esc(g.amount??'')}" inputmode="decimal" aria-label="Menge"><input class="unit" placeholder="Einh." value="${esc(g.unit)}" aria-label="Einheit"><input class="nm" placeholder="Zutat" value="${esc(g.name)}" aria-label="Zutat"><button class="icon" data-a="delIng" data-id="${ix}" aria-label="Zutat entfernen">×</button><select class="sec" aria-label="Abteilung" ${g.touched?'data-t="1"':''}>${secOpts(g.section)}</select></div>`).join('')||'<p class="center" style="text-align:left">Noch keine Zutaten.</p>'}</div>
+  <h2>Zutaten</h2>
+  <div id="ings">${d.ings.map((g,ix)=>`<div class="ing"><input class="nm" placeholder="Zutat, z. B. Hackfleisch" value="${esc(g.name)}" aria-label="Zutat"><button class="icon" data-a="delIng" data-id="${ix}" aria-label="Zutat entfernen">×</button><select class="sec" aria-label="Abteilung" ${g.touched?'data-t="1"':''}>${secOpts(g.section)}</select></div>`).join('')||'<p class="center" style="text-align:left">Noch keine Zutaten.</p>'}</div>
   <div class="actions" style="justify-content:flex-start"><button class="btn" data-a="addIng">+ Zutat</button></div>
   <h2>Zubereitung</h2>
   <textarea id="dPrep" placeholder="1. Nudeln kochen&#10;2. Hackfleisch anbraten …" aria-label="Zubereitung">${esc(d.prep||'')}</textarea>
@@ -248,14 +240,14 @@ function collectDish(){
   const d=editing;
   d.name=$('dName').value.trim();d.prep=$('dPrep').value.trim();
   const c=$('dCat').value;d.cat=c==='__new'?($('dNewCat').value.trim()||'Sonstiges'):c;
-  d.ings=[...document.querySelectorAll('#ings .ing')].map(r=>({amount:r.querySelector('.amt').value.trim(),unit:r.querySelector('.unit').value.trim(),name:r.querySelector('.nm').value.trim(),section:r.querySelector('.sec').value,touched:!!r.querySelector('.sec').dataset.t}));
+  d.ings=[...document.querySelectorAll('#ings .ing')].map(r=>({name:r.querySelector('.nm').value.trim(),section:r.querySelector('.sec').value,touched:!!r.querySelector('.sec').dataset.t}));
 }
 function showDish(id){
   const d=S.dishes.find(x=>x.id===id);if(!d)return;editing=d;
   const sel=S.selected.includes(d.id);
   openModal(`<p class="meta">${esc(d.cat)}</p><h3>${esc(d.name)}</h3>
   <h2>Zutaten <span>${d.ings.length||''}</span></h2>
-  ${d.ings.length?`<div class="ingl">${d.ings.map(g=>`<div><b>${esc([g.amount,g.unit].filter(Boolean).join(' '))}</b><span>${esc(g.name)}</span></div>`).join('')}</div>`:'<div class="prep none">Noch keine Zutaten eingetragen.</div>'}
+  ${d.ings.length?`<div class="ingl">${d.ings.map(g=>`<div><span>${esc(g.name)}</span><small>${esc(g.section)}</small></div>`).join('')}</div>`:'<div class="prep none">Noch keine Zutaten eingetragen.</div>'}
   <h2>Zubereitung</h2>
   <div class="prep ${d.prep?'':'none'}">${d.prep?esc(d.prep):'Noch keine Zubereitung eingetragen. Tipp auf „Bearbeiten“, um sie zu ergänzen.'}</div>
   <div class="actions"><button class="btn" data-a="editDish" data-id="${d.id}">Bearbeiten</button><button class="btn primary" data-a="pickDish" data-id="${d.id}">${sel?'Auswahl entfernen':'Auswählen'}</button></div>`);
@@ -264,7 +256,7 @@ function itemModal(id){
   const i=S.items.find(x=>x.id===id);if(!i)return;editing=i;
   openModal(`<h3>Artikel bearbeiten</h3>
   <label>Artikel<input id="iName" value="${esc(i.name)}"></label>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Menge<input id="iAmt" value="${esc(i.amount!=null?fmt(i.amount):'')}" inputmode="decimal"></label><label>Einheit<input id="iUnit" value="${esc(i.unit)}"></label></div>
+  <label>Menge <span style="font-weight:500">(optional, z. B. 2 Packungen)</span><input id="iQty" value="${esc(qty(i))}" placeholder="z. B. 2x, 500 g, 2 Packungen"></label>
   <label>Abteilung<select id="iSec">${i.section==='__dish'?'<option value="__dish" selected>Gerichte ohne Zutatenliste</option>':''}${secOpts(i.section)}</select></label>
   <div class="actions"><button class="btn danger" data-a="delItem">Löschen</button><button class="btn" data-a="closeModal">Abbrechen</button><button class="btn primary" data-a="saveItem">Speichern</button></div>`);
 }
@@ -283,7 +275,7 @@ const A={
   addSelected(){
     let n=0;
     for(const id of S.selected){const d=S.dishes.find(x=>x.id===id);if(!d)continue;n++;
-      if(d.ings.length)d.ings.forEach(g=>addItem({name:g.name,amount:num(g.amount),unit:g.unit,section:g.section,src:d.name}));
+      if(d.ings.length)d.ings.forEach(g=>addItem({name:g.name,section:g.section,src:d.name}));
       else if(!S.items.some(i=>i.section==='__dish'&&i.name===d.name&&!i.checked)){const it={id:uid(),name:d.name,amount:null,unit:'',section:'__dish',checked:false,src:[]};S.items.push(it);upItem(it)}
     }
     S.selected=[];tab='list';render();toast(`${n} ${n>1?'Gerichte':'Gericht'} hinzugefügt`);
@@ -293,14 +285,14 @@ const A={
   saveItem(){
     const i=editing,name=$('iName').value.trim();if(!name)return;
     const sec=$('iSec').value;if(sec!==i.section&&sec!=='__dish'){S.learned[norm(name)]=sec;saveSetting('learned')}
-    Object.assign(i,{name,amount:num($('iAmt').value),unit:$('iUnit').value.trim(),section:sec});upItem(i);
+    Object.assign(i,{name,section:sec,amount:null,unit:$('iQty').value.trim()});upItem(i);
     closeModal();render();
   },
   delItem(){delRow('items',editing.id);S.items=S.items.filter(x=>x!==editing);closeModal();render()},
   clearDone(){S.items.filter(i=>i.checked).forEach(i=>delRow('items',i.id));S.items=S.items.filter(i=>!i.checked);render()},
   clearAll(){confirmModal('Ganze Liste leeren?','doClearAll')},
   doClearAll(){S.items.forEach(i=>delRow('items',i.id));S.items=[];closeModal();render()},
-  addIng(){collectDish();editing.ings.push({amount:'',unit:'',name:'',section:'Sonstiges'});drawDish();const r=[...document.querySelectorAll('#ings .amt')].pop();r&&r.focus()},
+  addIng(){collectDish();editing.ings.push({name:'',section:'Sonstiges'});drawDish();const r=[...document.querySelectorAll('#ings .nm')].pop();r&&r.focus()},
   delIng(ix){collectDish();editing.ings.splice(+ix,1);drawDish()},
   saveDish(){
     collectDish();const d=editing;
@@ -346,7 +338,7 @@ document.addEventListener('submit',async e=>{
   }
   if(e.target.id!=='addForm')return;e.preventDefault();
   const v=$('newItem').value;if(!v.trim())return;
-  addItem(parseManual(v));render();$('newItem').focus();
+  addItem({name:v});render();$('newItem').focus();
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='search'){search=e.target.value;const p=e.target.selectionStart;renderDishes();const s=$('search');s.focus();s.setSelectionRange(p,p)}
