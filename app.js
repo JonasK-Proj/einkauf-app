@@ -43,7 +43,7 @@ function fix(s){
 let S=null,tab='dishes',search='',editing=null,queue=[],sb=null,online=false,booted=false;
 try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 try{queue=JSON.parse(localStorage.getItem(LS+'-q'))||[]}catch(e){}
-try{tab=localStorage.getItem(LS+'-tab')||'dishes'}catch(e){}
+let hiddenAt=0;
 S=fix(S||{});
 function cache(){try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(LS+'-q',JSON.stringify(queue));localStorage.setItem(LS+'-tab',tab)}catch(e){}}
 
@@ -128,7 +128,9 @@ function boot(){
 }
 addEventListener('online',()=>{if(booted)pull().catch(()=>{})});
 addEventListener('offline',setSync);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&booted)pull().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
+  if(hiddenAt&&Date.now()-hiddenAt>30*60*1000&&$('modal').classList.contains('open')===false){tab='dishes';if(booted)render()}
+  if(booted)pull().catch(()=>{})});
 setInterval(flush,15000);
 
 function showMessage(t,m){document.body.classList.add('nologin');$('title').textContent=t;$('view').innerHTML=`<div class="hint">${esc(m)}</div>`}
